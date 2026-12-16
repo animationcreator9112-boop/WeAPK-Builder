@@ -35,7 +35,7 @@ public class MainActivity extends Activity {
 
     // Gantikan dengan URL Cloudflare Worker kau nanti.
     private static final String WORKER_URL =
-        "https://YOUR-WORKER.workers.dev";
+        "https://weapk-builder.animationcreator9112.workers.dev/";
 
     private final ExecutorService executor =
         Executors.newSingleThreadExecutor();
