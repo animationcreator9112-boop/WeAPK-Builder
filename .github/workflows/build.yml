@@ -1,18 +1,31 @@
 
-name: WeAPK Builder
+name: WeAPK Online Builder
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
+    inputs:
+      app_name:
+        description: Application Name
+        required: true
+        type: string
+      package_name:
+        description: Package ID
+        required: true
+        type: string
+      html_base64:
+        description: Base64 HTML Content
+        required: true
+        type: string
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout Repository
+      - name: Checkout
         uses: actions/checkout@v4
 
       - name: Setup Java
@@ -29,11 +42,27 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build Android APK
-        run: gradle assembleDebug
+      - name: Prepare HTML
+        env:
+          HTML_BASE64: ${{ inputs.html_base64 }}
+        run: |
+          mkdir -p app/src/main/assets
+          printf '%s' "$HTML_BASE64" | base64 --decode > app/src/main/assets/index.html
+          test -s app/src/main/assets/index.html
+
+      - name: Build APK
+        env:
+          APP_NAME: ${{ inputs.app_name }}
+          PACKAGE_NAME: ${{ inputs.package_name }}
+        run: |
+          gradle assembleDebug \
+            -PappName="$APP_NAME" \
+            -PappId="$PACKAGE_NAME"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: WeAPK-Builder-APK
+          name: WeAPK-Generated-APK
           path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
